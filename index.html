@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>LuminaForge — Career & Skills Advisor (Prototype)</title>
+  <meta name="description" content="Personalized Career & Skills Advisor prototype — Skill mapping, career roadmap, skill-gap analyzer, and simple AI mentor.">
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#99a0b3; --accent:#6ee7b7; --glass: rgba(255,255,255,0.03);
+      --radius:14px; --gap:14px; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:linear-gradient(180deg,#071124 0%, #071b2b 100%); color:#e6eef6; min-height:100vh;
+      display:flex; align-items:center; justify-content:center; padding:28px;
+    }
+    .container{width:100%; max-width:1100px; display:grid; grid-template-columns: 470px 1fr; gap:24px;}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:var(--radius); padding:18px; box-shadow: 0 6px 30px rgba(2,6,23,0.6); border:1px solid rgba(255,255,255,0.03);}
+    header{display:flex; gap:12px; align-items:center; margin-bottom:12px}
+    header h1{margin:0; font-size:1.05rem}
+    .sub{color:var(--muted); font-size:0.86rem}
+    label{display:block; font-size:0.86rem; margin-bottom:6px}
+    input[type="text"], select, textarea{
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:var(--glass); color:inherit; outline:none;
+    }
+    textarea{min-height:86px; resize:vertical}
+    .btn{display:inline-block; background:linear-gradient(90deg,#18a97b,#6ee7b7); color:#022; padding:9px 12px; border-radius:10px; cursor:pointer; font-weight:700; border:0}
+    .muted{color:var(--muted); font-size:0.85rem}
+    .form-row{margin-bottom:12px}
+    .chips{display:flex; gap:8px; flex-wrap:wrap}
+    .chip{background:rgba(255,255,255,0.04); padding:8px 10px; border-radius:999px; font-size:0.86rem; cursor:pointer}
+    .results{display:flex; flex-direction:column; gap:12px}
+    .roadmap{background:linear-gradient(90deg, rgba(110,231,183,0.04), rgba(255,255,255,0.01)); padding:12px; border-radius:10px}
+    .milestone{padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); display:flex; gap:12px; align-items:flex-start}
+    .milestone strong{display:block}
+    .left-panel .card{height:100%}
+    .chat{display:flex; flex-direction:column; gap:8px; height:420px}
+    .chat-window{flex:1; overflow:auto; padding:12px; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02)); border-radius:10px}
+    .msg{margin-bottom:10px; display:flex}
+    .msg.user{justify-content:flex-end}
+    .bubble{max-width:72%; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03)}
+    .msg.user .bubble{background:linear-gradient(90deg,#1e90ff22,#6ee7b722); color:#dff7ff}
+    footer{display:flex; gap:8px; align-items:center; margin-top:12px}
+    .small{font-size:0.8rem; color:var(--muted)}
+    @media (max-width:980px){ .container{grid-template-columns:1fr; } .left-panel{order:2} }
+  </style>
+</head>
+<body>
+  <div class="container" role="main" aria-labelledby="pageTitle">
+    <div class="left-panel">
+      <div class="card">
+        <header>
+          <div>
+            <h1 id="pageTitle">LuminaForge — Career Advisor (Prototype)</h1>
+            <div class="sub">Skill mapping • Career roadmap • AI mentor (rule-based)</div>
+          </div>
+        </header>
+
+        <form id="mapForm" aria-label="Skill mapping form" onsubmit="return false;">
+          <div class="form-row">
+            <label for="name">Name</label>
+            <input id="name" type="text" placeholder="e.g., Tanush Naik" />
+          </div>
+
+          <div class="form-row">
+            <label for="education">Education / Stream</label>
+            <input id="education" type="text" placeholder="e.g., B.E. Computer Science" />
+          </div>
+
+          <div class="form-row">
+            <label for="skills">Skills (comma separated)</label>
+            <input id="skills" type="text" placeholder="e.g., JavaScript, Python, HTML, Machine Learning" />
+            <div class="small">Tip: add 4–8 skills for best suggestions</div>
+          </div>
+
+          <div class="form-row">
+            <label for="interests">Interests (comma separated)</label>
+            <input id="interests" type="text" placeholder="e.g., Web dev, Data Science, UX, Cloud" />
+          </div>
+
+          <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+            <button id="generateBtn" class="btn">Generate Roadmap</button>
+            <button id="clearBtn" type="button" class="btn" style="background:transparent; color:var(--accent); border:1px solid rgba(110,231,183,0.12)">Clear</button>
+            <div style="flex:1"></div>
+            <div class="muted">Prototype v1 • Save this page to your repo</div>
+          </div>
+        </form>
+
+        <hr style="opacity:0.06; margin:16px 0"/>
+
+        <div id="skillGap" class="results">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <div><strong>Export / Share</strong><div class="small">Copy a shareable snapshot</div></div>
+          <button id="exportBtn" class="btn" style="padding:7px 10px">Copy JSON</button>
+        </div>
+        <div style="margin-top:12px; font-size:0.9rem; color:var(--muted)">
+          Copy the generated JSON to host the user's profile or import later.
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <strong>Recommended Career Path</strong>
+        <div id="roadmap" class="roadmap" aria-live="polite" style="margin-top:12px;">
+          <div class="small">Fill the form and click <strong>Generate Roadmap</strong>.</div>
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <div><strong>AI Mentor Chat</strong><div class="small">Ask resume tips or interview questions</div></div>
+          <div class="small">Rule-based (swap for LLM later)</div>
+        </div>
+
+        <div class="chat" style="margin-top:12px;">
+          <div id="chatWindow" class="chat-window" role="log" aria-live="polite"></div>
+          <footer>
+            <input id="chatInput" type="text" placeholder="Ask: 'resume tips' or 'mock interview question'..." style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:var(--glass)"/>
+            <button id="sendBtn" class="btn">Send</button>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /***********************
+     * Prototype logic
+     * - skill parsing
+     * - simple career mapping rules
+     * - skill gap analyzer
+     * - rule-based mentor chat
+     ***********************/
+
+    const knownCareerClusters = [
+      { id:'web', label:'Web Developer', required:['html','css','javascript','react','node'] , milestones:['Build portfolio site','Contribute open-source','Apply to internships','Prepare system design basics'] },
+      { id:'data', label:'Data Scientist', required:['python','pandas','numpy','machine learning','statistics'] , milestones:['Learn Python data stack','Build ML projects','Kaggle competitions','Prepare ML interview problems'] },
+      { id:'mobile', label:'Mobile App Developer', required:['java','kotlin','flutter','react native','swift'] , milestones:['Build 2 apps','Publish on Play Store/App Store','Learn platform internals','Prepare mobile interview tasks'] },
+      { id:'ds', label:'DevOps / Cloud Engineer', required:['linux','docker','kubernetes','aws','ci/cd'] , milestones:['Linux fundamentals','Containerize apps','Deploy to cloud','Automate pipelines'] },
+      { id:'uiux', label:'UI/UX Designer', required:['figma','ui design','ux research','prototyping','visual design'] , milestones:['Design case studies','Share on Dribbble','Build UX portfolio','Interview with design tasks'] },
+      { id:'sec', label:'Cybersecurity Analyst', required:['networking','linux','forensics','security','pen testing'] , milestones:['Learn networking','Set up labs','CTFs & certifications','Prepare incident response cases'] },
+    ];
+
+    // small helper functions
+    const el = id => document.getElementById(id);
+    const normalize = s => s.trim().toLowerCase();
+
+    function parseCommaList(txt){
+      if(!txt) return [];
+      return txt.split(',').map(normalize).map(x=>x.replace(/[^a-z0-9\-+ ]/g,'').trim()).filter(Boolean);
+    }
+
+    function scoreCluster(skills, interests){
+      // return clusters sorted by match score (0-1)
+      const sset = new Set(skills);
+      return knownCareerClusters.map(cluster=>{
+        const req = cluster.required;
+        let matched = req.filter(r => sset.has(r) || skills.some(sk=>sk.includes(r)));
+        // also give small boost if interest matches cluster label
+        const interestBoost = interests.some(i=> cluster.label.toLowerCase().includes(i));
+        const score = (matched.length / req.length) + (interestBoost ? 0.12 : 0);
+        return {...cluster, score: Math.min(1,score), matched, missing:req.filter(r=>!matched.includes(r))};
+      }).sort((a,b)=>b.score - a.score);
+    }
+
+    // generate roadmap HTML
+    function renderRoadmap(name, education, skills, interests){
+      const list = scoreCluster(skills, interests);
+      const top = list[0];
+      const container = el('roadmap');
+      container.innerHTML = '';
+      if(!top || top.score === 0){
+        container.innerHTML = <div class="small">We couldn't match a cluster from those skills. Try adding more specific skills (e.g., "React", "Pandas", "Docker")</div>;
+        return;
+      }
+
+      const header = document.createElement('div');
+      header.innerHTML = `<strong style="font-size:1.02rem">${top.label}</strong>
+                          <div class="small" style="margin-top:6px">${top.matched.length} core skills matched • ${top.missing.length} suggested skills to learn</div>`;
+      container.appendChild(header);
+
+      // milestones
+      const steps = document.createElement('div');
+      steps.style.marginTop = '12px';
+      steps.className = 'road-steps';
+      top.milestones.forEach((m,i)=>{
+        const mdiv = document.createElement('div');
+        mdiv.className = 'milestone';
+        mdiv.innerHTML = `<div style="width:36px; height:36px; border-radius:8px; background:rgba(255,255,255,0.02); display:flex; align-items:center; justify-content:center; font-weight:700">${i+1}</div>
+                          <div><strong>${m}</strong><div class="small" style="margin-top:4px">${i===0 ? 'Start here' : 'Next step'}</div></div>`;
+        steps.appendChild(mdiv);
+      });
+      container.appendChild(steps);
+
+      // skill gap & resources
+      const gap = document.createElement('div');
+      gap.style.marginTop = '12px';
+      gap.innerHTML = `<div style="display:flex; align-items:center; justify-content:space-between"><strong>Skill gap & resources</strong>
+                         <div class="small">Auto suggestions</div></div>`;
+      const listEl = document.createElement('div'); listEl.style.marginTop='8px';
+      if(top.missing.length===0){
+        listEl.innerHTML = <div class="small">You already have core skills. Consider building projects & preparing interviews.</div>;
+      } else {
+        const chips = top.missing.map(s => <span class="chip" role="button" tabindex="0" onclick="openLearn('${s}')">${s}</span>).join(' ');
+        listEl.innerHTML = `<div style="margin-bottom:8px" class="small">Suggested skills: ${chips}</div>
+                            <div class="small">Recommended first resource: <em>${resourceFor(top.missing[0])}</em></div>`;
+      }
+      gap.appendChild(listEl);
+      container.appendChild(gap);
+    }
+
+    function resourceFor(skill){
+      // minimal mapping — in production replace with real links / APIs
+      const map = {
+        'html':'FreeCodeCamp — Responsive Web Design',
+        'css':'MDN — CSS fundamentals',
+        'javascript':'JavaScript.info / FreeCodeCamp',
+        'react':'Official React docs + tutorial',
+        'python':'Python.org tutorials + Automate the Boring Stuff',
+        'pandas':'pandas documentation + Kaggle courses',
+        'machine learning':'Andrew Ng (Coursera) + hands-on projects',
+        'docker':'Docker docs + hands-on labs',
+        'kubernetes':'Kubernetes official docs + Play with K8s',
+        'aws':'AWS free tier labs + cloud practitioner course'
+      };
+      return map[skill] || 'Search: "Learn ' + skill + ' beginner"';
+    }
+
+    function openLearn(skill){
+      alert('Suggested resource:\n\n' + resourceFor(skill) + '\n\n(Replace with direct course links in your real app.)');
+    }
+
+    // skill gap component (summary)
+    function renderSkillGap(skills){
+      const container = el('skillGap');
+      container.innerHTML = '';
+      const sset = new Set(skills);
+      // count how many clusters get at least one match
+      const clusterMatches = knownCareerClusters.map(c => ({label:c.label, matches:c.required.filter(r=>sset.has(r) || skills.some(sk=>sk.includes(r))).length}));
+      const topMatches = clusterMatches.filter(c=>c.matches>0).sort((a,b)=>b.matches-a.matches).slice(0,4);
+      const summary = document.createElement('div');
+      summary.innerHTML = <div style="display:flex; align-items:center; justify-content:space-between"><strong>Skill Snapshot</strong><div class="small">${skills.length} skills provided</div></div>;
+      container.appendChild(summary);
+
+      const box = document.createElement('div');
+      box.style.marginTop='10px';
+      box.innerHTML = topMatches.length ? topMatches.map(c=><div style="display:flex; justify-content:space-between; padding:8px 0"><div>${c.label}</div><div class="small">${c.matches} core</div></div>).join('') : <div class="small">No core skill matches found. Add more specific skills like 'React', 'Pandas', 'Docker'.</div>;
+      container.appendChild(box);
+    }
+
+    // export JSON
+    function exportProfile(profile){
+      const json = JSON.stringify(profile, null, 2);
+      navigator.clipboard?.writeText(json).then(()=>{
+        alert('Profile JSON copied to clipboard — you can paste into a gist or repo.');
+      }).catch(()=>{ prompt('Copy this JSON', json) });
+    }
+
+    // rule-based mentor chat
+    const chatWindow = el('chatWindow');
+    const canned = [
+      {q:/resume/i, resp:"Resume tips: 1) Keep it 1 page (for freshers). 2) Highlight 3-4 projects with metrics. 3) Show tech stack and links (GitHub, portfolio). Ask me to 'review' a bullet."},
+      {q:/interview/i, resp:"Interview tips: Practice 50 common questions, solve 15 DS & Algo problems, and rehearse STAR stories for behavioural rounds."},
+      {q:/mock/i, resp:"Mock interview: I'll ask a question. Tell me when ready."},
+      {q:/projects?/i, resp:"Project advice: Build 2-3 end-to-end projects, write a short case study for each (problem, approach, results)."},
+      {q:/courses?|learn|where to learn/i, resp:"For learning: combine 1 structured course + 1 project. Start with free official docs for fundamentals, then a guided course (Coursera/edX/YouTube)."},
+      {q:/hello|hi|hey/i, resp:"Hi! I'm your AI mentor (prototype). Ask for 'resume tips', 'interview tips', or 'project advice'."},
+      {q:/thank/i, resp:"You're welcome! If you'd like, export your profile JSON and share it with mentors."}
+    ];
+
+    function mentorReply(msg){
+      const txt = msg.trim();
+      if(!txt) return "Say something so I can help!";
+      for(const c of canned){
+        if(c.q.test(txt)) return c.resp;
+      }
+      // fallback mini-intent detection
+      if(/(skill|gap|suggest)/i.test(txt)) return "I can suggest skills if you paste your current skill list. Ask 'analyze skills'.";
+      if(/(why|how)/i.test(txt)) return "Great question — please be specific (e.g., 'How to prepare for frontend interviews?').";
+      return "Sorry, I didn't understand that precisely. Try: 'resume tips', 'interview tips', 'projects' or paste your skill list.";
+    }
+
+    // UI wiring
+    document.getElementById('generateBtn').addEventListener('click', ()=>{
+      const name = normalize(el('name').value || ''); const education = el('education').value || '';
+      const skills = parseCommaList(el('skills').value || '');
+      const interests = parseCommaList(el('interests').value || '');
+      renderRoadmap(name, education, skills, interests);
+      renderSkillGap(skills);
+      // store small snapshot on window (for export)
+      window.latestProfile = { name, education, skills, interests, generatedAt: new Date().toISOString() };
+    });
+
+    el('clearBtn').addEventListener('click', ()=>{
+      el('name').value=''; el('education').value=''; el('skills').value=''; el('interests').value='';
+      el('roadmap').innerHTML = '<div class="small">Fill the form and click <strong>Generate Roadmap</strong>.</div>';
+      el('skillGap').innerHTML = '';
+      window.latestProfile = null;
+    });
+
+    el('exportBtn').addEventListener('click', ()=>{
+      if(window.latestProfile) exportProfile(window.latestProfile);
+      else alert('Generate a roadmap first to export the profile JSON.');
+    });
+
+    // chat wiring
+    function addChat(message, who='bot'){
+      const m = document.createElement('div'); m.className = 'msg ' + (who==='user' ? 'user' : 'bot');
+      const b = document.createElement('div'); b.className = 'bubble';
+      b.textContent = message;
+      m.appendChild(b);
+      chatWindow.appendChild(m);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    document.getElementById('sendBtn').addEventListener('click', ()=> {
+      const txt = el('chatInput').value.trim();
+      if(!txt) return;
+      addChat(txt, 'user');
+      el('chatInput').value = '';
+      setTimeout(()=> addChat(mentorReply(txt), 'bot'), 350);
+    });
+
+    el('chatInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('sendBtn').click(); } });
+
+    // small starter message
+    addChat("Hello! I'm LuminaForge mentor prototype. Try: 'resume tips', 'interview tips', 'projects', or paste your skills.", 'bot');
+
+    // Allow opening recommended resources via global function used in markup
+    window.openLearn = openLearn;
+  </script>
+</body>
+</html>
